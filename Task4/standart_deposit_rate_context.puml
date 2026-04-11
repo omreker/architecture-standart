@@ -1,0 +1,25 @@
+@startuml standart_deposit_rate_context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title Передача ставок в кол-центр — Диаграмма Контекста
+
+Person(operator, "Оператор кол-центра", "Взаимодействует с клиентами")
+Person(partner_operator, "Оператор партнёрского кол-центра", "Внешний подрядчик")
+
+System_Boundary(bank, "Банк «Стандарт»") {
+    System(abs, "АБС", "Delphi + Oracle + PL/SQL")
+    System(deposit_integration, "Deposit Integration Service", "Java Spring Boot")
+    System(call_center, "Система кол-центра", "React + Java Spring Boot + PostgreSQL")
+}
+
+System_Ext(sftp_server, "SFTP-сервер", "Внешний сервер")
+System_Ext(partner_cc, "Система партнёрского КЦ", "Внешняя платформа")
+
+Rel(operator, call_center, "Запрашивает ставки", "HTTPS")
+Rel(call_center, deposit_integration, "GET api/deposit/rates", "REST API")
+Rel(deposit_integration, abs, "Получает обновления", "Kafka")
+Rel(deposit_integration, sftp_server, "Загружает файл", "SFTP")
+Rel(partner_operator, partner_cc, "Скачивает файл", "SFTP Client")
+Rel(partner_cc, sftp_server, "Забирает файл", "SFTP")
+
+@enduml

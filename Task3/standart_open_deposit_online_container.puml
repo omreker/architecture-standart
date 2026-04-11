@@ -1,0 +1,61 @@
+@startuml standart_open_deposit_online_container
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Банк «Стандарт» - Открытие депозитов онлайн - Диаграмма контейнеров
+
+Person(client, "Клиент")
+Person(back_office_manager, "Менеджер бэк-офиса")
+
+System_Ext(sms_gateway, "СМС-шлюз", "Отправка уведомлений")
+System_Ext(partner_cc, "Система партнёрского кол-центра", "Внешняя система")
+
+System_Boundary(bank, "Банк «Стандарт»") {
+    
+    System_Boundary(ib_boundary, "Интернет-банк", "ASP.NET MVC 4.5 + .NET Framework 4.5") {
+        Container(ib_frontend, "Web UI", "React.js + ASP.NET Views", "Интерфейс личного кабинета")
+        Container(ib_api, "API Layer", "ASP.NET Web API", "Обработка запросов от фронтенда")
+        ContainerDb(ib_db, "MS SQL", "База данных", "Профили клиентов, сессии")
+        
+        Rel(ib_frontend, ib_api, "Запросы", "HTTP")
+        Rel(ib_api, ib_db, "Чтение/Запись")
+    }
+    
+    Container(deposit_service, "Deposit Service", "Java Spring Boot", "Обработка заявок, асинхронная отправка в АБС, кэширование")
+    ContainerDb(deposit_service_cache, "Redis", "Кэш", "Актуальные ставки для быстрого отклика системы")
+    
+    System_Boundary(abs_boundary, "АБС", "Delphi + Oracle + PL/SQL") {
+        Container(abs_adapter, "API Adapter", "Java Wrapper", "Защита, валидация, логирование")
+        Container(abs_core, "ABS Core", "PL/SQL Procedures", "Расчёт ставок, создание депозита")
+        ContainerDb(abs_db, "Oracle DB", "Ядро данных", "Счета, клиенты, продукты, транзакции")
+        
+        Rel(abs_adapter, abs_core, "Вызов процедур", "PL/SQL")
+        Rel(abs_core, abs_db, "Чтение/Запись", "SQL")
+    }
+    
+    ContainerQueue(message_queue, "Kafka", "Очередь сообщений")
+    Container(notification_service, "Notification Service", "Java", "Отправка уведомлений")
+    
+
+    Rel(ib_api, deposit_service, "POST api/deposits/", "REST/HTTPS")
+    Rel(deposit_service, message_queue, "Публикует событие", "PRODUCER")
+    Rel(deposit_service, deposit_service_cache, "Получает ставки", "GET")
+    Rel(message_queue, abs_adapter, "Читает событие", "CONSUMER")
+    Rel(abs_core, message_queue, "Публикует событие", "PRODUCER")
+    Rel(message_queue, notification_service, "Читает событие", "CONSUMER")
+    Rel(notification_service, sms_gateway, "Отправляет СМС", "HTTPS")
+    
+    Container(call_center_api, "Call Center API", "Java Spring Boot", "Взаимодействие с клиентами/лидами")
+    ContainerDb(call_center_db, "PostgreSQL", "База данных", "Обращения, скрипты, история звонков")
+    
+    Rel(call_center_api, call_center_db, "Чтение/Запись", "SQL")
+}
+
+System_Ext(website, "Сайт", "PHP + React.js")
+
+Rel(client, ib_frontend, "Использует", "HTTPS")
+Rel(client, website, "Оформляет заявку", "HTTPS")
+Rel(website, call_center_api, "POST", "REST API")
+Rel(back_office_manager, abs_core, "Согласует заявку", "Delphi UI")
+Rel(partner_cc, call_center_api, "REST API")
+
+@enduml

@@ -1,0 +1,29 @@
+@startuml standart_open_deposit_online_context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title Банк «Стандарт» - Открытие депозитов онлайн - Диаграмма контекста
+
+Person(client, "Клиент", "Клиент, желающий открыть депозит")
+Person(back_office_manager, "Менеджер бэк-офиса", "Сотрудник, согласующий заявки в АБС")
+
+System_Boundary(bank, "Банк «Стандарт»") {
+    System(website, "Сайт", "PHP + React.js")
+    System(internet_banking, "Интернет-банк", "ASP.NET MVC + MS SQL")
+    System(call_center, "Система кол-центра", "React + Java Spring Boot + PostgreSQL")
+    System(abs, "АБС", "Delphi + Oracle + PL/SQL")
+    System(deposit_service, "Сервис депозитов", "Java Spring Boot")
+}
+
+System_Ext(sms_gateway, "СМС-шлюз", "Отправка СМС-уведомлений")
+System_Ext(partner_cc, "Система партнёрского кол-центра", "Внешняя система")
+
+Rel(client, website, "Оформляет заявку", "HTTPS")
+Rel(client, internet_banking, "Открывает депозит", "HTTPS")
+Rel(website, call_center, "Отправляет заявку на депозит", "REST API")
+Rel(call_center, back_office_manager, "Уведомляет о заявке")
+Rel(internet_banking, deposit_service, "Отправляет заявку на депозит", "REST API")
+Rel(deposit_service, abs, "Согласует ставку/Создаёт депозит")
+Rel(abs, sms_gateway, "Отправляет уведомление", "HTTPS")
+Rel(partner_cc, call_center, "REST API")
+
+@enduml
