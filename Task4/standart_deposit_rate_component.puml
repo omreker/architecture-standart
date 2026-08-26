@@ -1,0 +1,28 @@
+@startuml standart_deposit_rate_component
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Deposit Integration Service — Диаграмма компонентов
+
+System_Boundary(integration, "Deposit Integration Service") {
+    Component(rate_fetcher, "Rate Fetcher", "Java", "Получает актуальные ставки из АБС")
+    Component(rate_cache, "Rate Cache", "Redis", "Кэш актуальных ставок")
+    Component(api_controller, "API controller", "Spring MVC", "API эндпоинты для кол-центра")
+    Component(file_generator, "File Generator", "Java", "Генерация CSV/JSON файлов")
+    Component(sftp_client, "SFTP Client", "", "Загрузка файлов на внешний сервер")
+    Component(scheduler, "Scheduler", "Spring Scheduler", "Планировщик задач")
+    
+    Rel(rate_fetcher, rate_cache, "Обновляет кэш")
+    Rel(api_controller, rate_cache, "Читает ставки")
+    Rel(scheduler, file_generator, "Запускает генерацию", "Cron")
+    Rel(file_generator, sftp_client, "Передаёт файл", "Stream")
+}
+
+System_Ext(abs, "АБС", "Oracle")
+System_Ext(call_center_ui, "Интерфейс системы кол-центра", "React")
+System_Ext(sftp_server, "SFTP-сервер", "OpenSSH")
+
+Rel(abs, rate_fetcher, "Публикует события", "Kafka")
+Rel(call_center_ui, api_controller, "GET /api/rates", "HTTPS")
+Rel(sftp_client, sftp_server, "", "SFTP")
+
+@enduml
